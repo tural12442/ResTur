@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qazanc AZ</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:#f0f4f8;min-height:100vh;padding-bottom:120px;color:#1B1B1B;}
+.container{max-width:480px;margin:auto;padding:20px;padding-top:40px;}
+.page{display:none;animation:fadeIn .4s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+/* Balance / Cards */
+.balance-card,.ad-card,.task-card{
+  background:rgba(255,255,255,0.18);backdrop-filter:blur(14px);
+  border-radius:25px;padding:20px;margin-bottom:20px;box-shadow:0 12px 40px rgba(0,0,0,0.15);
+  text-align:center;border:1px solid rgba(0,0,0,0.1);
+}
+.balance-card h3,.task-card h2,.ad-card h2{font-size:16px;color:#FFD369;margin-bottom:8px;}
+.balance-card .amount{font-size:32px;font-weight:700;color:#1B1B1B;margin-top:5px;}
+.balance-card .usd{font-size:14px;color:#555;margin-top:4px;}
+.ad-card p,.task-card p{margin:3px 0;font-size:12px;}
+.stats{display:flex;justify-content:space-around;margin-top:12px;}
+.stat{background:rgba(0,0,0,0.05);border-radius:10px;padding:8px 16px;text-align:center;}
+.stat span{display:block;font-size:16px;font-weight:700;}
+.stat label{font-size:11px;color:#666;}
+.progress{height:8px;background:rgba(0,0,0,0.08);border-radius:6px;overflow:hidden;margin-top:12px;}
+.progress-fill{height:100%;background:#4ADE80;width:0%;transition:width .4s;}
+
+/* Buttons */
+.ad-btn,.task-btn,.menu button,.method,.form button{
+  font-weight:700;cursor:pointer;transition:.3s;border:none;border-radius:12px;color:#fff;
+}
+.ad-btn{background:linear-gradient(90deg,#36D1DC,#5B86E5);width:100%;padding:10px;margin-top:10px;box-shadow:0 0 16px rgba(91,134,229,0.4);}
+.ad-btn:hover:not(.waiting){transform:scale(1.03);box-shadow:0 0 20px rgba(91,134,229,0.4);}
+.task-btn{background:linear-gradient(90deg,#f7971e,#ffd200);width:100%;padding:10px;margin-top:10px;box-shadow:0 0 16px rgba(255,210,50,0.4);}
+.task-btn.completed{background:gray !important;cursor:not-allowed;opacity:0.55;}
+
+/* Menu */
+.menu{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);width:92%;display:flex;justify-content:space-around;background:rgba(255,255,255,0.15);padding:10px;border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.3);}
+.menu button{flex:1;margin:0 5px;padding:10px;background:linear-gradient(90deg,#36D1DC,#5B86E5);}
+.menu button.active{background:linear-gradient(90deg,#f7971e,#ffd200);box-shadow:0 0 15px rgba(255,210,50,0.6);}
+
+/* Methods & Form */
+.method-list{display:flex;flex-direction:column;gap:8px;margin:10px 0;}
+.method{padding:10px;background:linear-gradient(90deg,#36D1DC,#5B86E5);color:#fff;text-align:center;font-weight:700;}
+.form{display:none;margin-top:10px;}
+.form input{width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid #ccc;}
+.form button{width:100%;padding:12px;background:linear-gradient(90deg,#f7971e,#ffd200);}
+.alert{margin-top:6px;padding:8px;border-radius:8px;display:none;}
+.alert.error{background:#f8d7da;color:#842029;}
+.alert.success{background:#d1e7dd;color:#0f5132;}
+
+/* Language box */
+.lang-box{width:100%;text-align:right;margin-bottom:10px;font-size:18px;font-weight:bold;cursor:pointer;position:relative;}
+.lang-options{display:none;background:#fff;box-shadow:0 0 10px #0003;border-radius:10px;position:absolute;right:0;top:30px;}
+.lang-options div{padding:10px 20px;cursor:pointer;font-weight:bold;}
+.lang-options div:hover{background:#eee;}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- Language Selector -->
+<div class="lang-box" onclick="toggleLangMenu()">
+  <span id="currentLang">AZ</span> ▼
+  <div class="lang-options" id="langOptions">
+    <div onclick="setLanguage('az')">AZ</div>
+    <div onclick="setLanguage('en')">EN</div>
+  </div>
+</div>
+
+<!-- Ads Page -->
+<div id="adsPage" class="page active">
+  <div class="balance-card">
+    <h3 data-i18n="balance"></h3>
+    <div class="amount"><span id="balance">0.0000</span> ₼</div>
+    <div>$<span id="balanceUSD">0.0000</span> USDT</div>
+  </div>
+  <div class="ad-card">
+    <h2 data-i18n="dailyAds"></h2>
+    <p><span data-i18n="earnPerAd"></span> <b>0.005 ₼</b></p>
+    <div class="stats">
+      <div class="stat"><span id="adsCount">0</span><label data-i18n="watched"></label></div>
+      <div class="stat"><span>100</span><label data-i18n="max"></label></div>
+    </div>
+    <div class="progress"><div class="progress-fill" id="progress"></div></div>
+    <button id="adBtn" class="ad-btn" data-i18n="watchAd"></button>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<!-- Tasks Page -->
+<div id="tasksPage" class="page">
+  <div class="task-card">
+    <h2 data-i18n="premiumTask"></h2>
+    <p data-i18n="premiumTaskText"></p>
+    <button id="joinBtn" class="task-btn" data-i18n="join"></button>
+  </div>
+  <div class="task-card">
+    <h2 data-i18n="bonusTask"></h2>
+    <p data-i18n="bonusTaskText"></p>
+    <button id="joinBtn2" class="task-btn" data-i18n="join"></button>
+  </div>
+</div>
+
+<!-- Wallet Page -->
+<div id="walletPage" class="page">
+  <div class="balance-card">
+    <h3 data-i18n="balance"></h3>
+    <div class="amount"><span id="balance2">0.0000</span> ₼</div>
+    <div>$<span id="balanceUSD2">0.0000</span> USDT</div>
+  </div>
+  <h2 data-i18n="withdraw"></h2>
+  <div class="method-list" id="methods">
+    <div class="method" data-type="m10" data-i18n="m10"></div>
+    <div class="method" data-type="azercell" data-i18n="azercell"></div>
+    <div class="method" data-type="bakcell" data-i18n="bakcell"></div>
+    <div class="method" data-type="nar" data-i18n="nar"></div>
+    <div class="method" data-type="bank" data-i18n="bank"></div>
+    <div class="method" data-type="usdt" data-i18n="usdt"></div>
+  </div>
+  <div id="form" class="form">
+    <button id="backBtn">⬅</button>
+    <input id="details" data-i18n-placeholder="detailsPlaceholder">
+    <input id="amount" type="number" data-i18n-placeholder="amountPlaceholder">
+    <button id="withdrawBtn" data-i18n="withdrawBtn"></button>
+    <div id="alert" class="alert"></div>
+  </div>
+</div>
+
+<!-- Bottom Menu -->
+<div class="menu">
+  <button onclick="showPage('adsPage',this)" class="active" data-i18n="home"></button>
+  <button onclick="showPage('tasksPage',this)" data-i18n="tasks"></button>
+  <button onclick="showPage('walletPage',this)" data-i18n="wallet"></button>
+</div>
+<script>
+/* ======= LANGUAGE DATA ======= */
+const langAZ = {
+home:"Ev",tasks:"Tapşırıqlar",wallet:"Cüzdan",
+balance:"Balansınız",dailyAds:"Günlük Reklamlar",earnPerAd:"Hər reklama görə",
+watched:"İzlənən",max:"Maksimum",progress:"İrəliləyiş",watchAd:"Reklam",
+premiumTask:"Premium Tapşırıq",premiumTaskText:"Kanala qoşul və 0.1 ₼ qazan!",
+bonusTask:"Bonus Tapşırıq",bonusTaskText:"Qrupa qoşul və 0.1 ₼ qazan!",join:"Kanala Qoşul",
+withdraw:"Çıxarış",m10:"📞 M10",azercell:"📞 Azercell",bakcell:"📞 Bakcell",
+nar:"📞 Nar",bank:"💳 Bank Kartı",usdt:"💵 USDT (TON)",
+amountPlaceholder:"Məbləğ (AZN)",detailsPlaceholder:"Detallar",withdrawBtn:"Çıxarış Et",
+limitReached:"Limitə çatdınız!",notEnoughBalance:"Balans kifayət etmir!",withdrawSent:"Tələb göndərildi!",
+adWatching:"Reklam izlənir...",adComplete:"Reklam tamamlandı! +0.005 ₼"
+};
+
+const langEN = {
+home:"Home",tasks:"Tasks",wallet:"Wallet",
+balance:"Your Balance",dailyAds:"Daily Ads",earnPerAd:"Earn per ad",
+watched:"Watched",max:"Maximum",progress:"Progress",watchAd:"Watch Ad",
+premiumTask:"Premium Task",premiumTaskText:"Join the channel and earn 0.1 ₼!",
+bonusTask:"Bonus Task",bonusTaskText:"Join the group and earn 0.1 ₼!",join:"Join Channel",
+withdraw:"Withdraw",m10:"📞 M10",azercell:"📞 Azercell",bakcell:"📞 Bakcell",
+nar:"📞 Nar",bank:"💳 Bank Card",usdt:"💵 USDT (TON)",
+amountPlaceholder:"Amount (AZN)",detailsPlaceholder:"Details",withdrawBtn:"Withdraw",
+limitReached:"Limit reached!",notEnoughBalance:"Not enough balance!",withdrawSent:"Withdrawal sent!",
+adWatching:"Watching ad...",adComplete:"Ad completed! +0.005 ₼"
+};
+
+/* ======= ACTIVE LANGUAGE ======= */
+let activeLang = localStorage.getItem("lang") || "az";
+function applyLanguage(){
+    const d = activeLang === "az" ? langAZ : langEN;
+    document.getElementById("currentLang").textContent = activeLang.toUpperCase();
+    document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = d[el.dataset.i18n]);
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(el => el.placeholder = d[el.dataset.i18nPlaceholder]);
+}
+function setLanguage(l){ activeLang = l; localStorage.setItem("lang", l); applyLanguage(); toggleLangMenu(); }
+function toggleLangMenu(){
+    const menu = document.getElementById("langOptions");
+    menu.style.display = (menu.style.display==="block"?"none":"block");
+}
+applyLanguage();
+
+/* ======= PAGE NAVIGATION ======= */
+function showPage(id,btn){
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    document.querySelectorAll(".menu button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+}
+
+/* ======= BALANCE & ADS LOGIC ======= */
+let bal = parseFloat(localStorage.getItem("bal")||0);
+let cnt = parseInt(localStorage.getItem("cnt")||0);
+
+function update(){
+    document.getElementById("balance").textContent = bal.toFixed(4);
+    document.getElementById("balance2").textContent = bal.toFixed(4);
+    document.getElementById("balanceUSD").textContent = (bal/1.7).toFixed(4);
+    document.getElementById("balanceUSD2").textContent = (bal/1.7).toFixed(4);
+    document.getElementById("adsCount").textContent = cnt;
+    document.getElementById("progress").style.width = Math.min(cnt,100)+'%';
+    localStorage.setItem("bal",bal);
+    localStorage.setItem("cnt",cnt);
+}
+update();
+
+/* ======= ALERT SYSTEM ======= */
+function showAlert(msg,type){
+    const alertBox = document.getElementById("alert");
+    alertBox.textContent = msg;
+    alertBox.className = "alert " + type;
+    alertBox.style.display = "block";
+    setTimeout(()=>{ alertBox.style.display="none"; },3000);
+}
+
+/* ======= SIMULATED AD BUTTON ======= */
+const adBtn = document.getElementById("adBtn");
+adBtn.onclick = function(){
+    const d = activeLang==="az"?langAZ:langEN;
+    if(cnt>=100){ showAlert(d.limitReached,"error"); return; }
+    adBtn.disabled = true;
+    adBtn.textContent = "⏳ " + d.adWatching;
+    // Simulate ad watching (3 seconds)
+    setTimeout(()=>{
+        bal += 0.005;
+        cnt++;
+        update();
+        adBtn.disabled = false;
+        adBtn.textContent = d.watchAd;
+        showAlert(d.adComplete,"success");
+    },3000);
+};
+
+/* ======= TASKS LOGIC ======= */
+document.getElementById("joinBtn").onclick = function(){
+    if(!localStorage.getItem("t1")){
+        bal += 0.1;
+        localStorage.setItem("t1",1);
+        update();
+        this.classList.add("completed");
+        this.textContent = "✓ Completed";
+        showAlert("+0.1 ₼ earned!","success");
+    }
+};
+document.getElementById("joinBtn2").onclick = function(){
+    if(!localStorage.getItem("t2")){
+        bal += 0.1;
+        localStorage.setItem("t2",1);
+        update();
+        this.classList.add("completed");
+        this.textContent = "✓ Completed";
+        showAlert("+0.1 ₼ earned!","success");
+    }
+};
+
+/* ======= WITHDRAW LOGIC ======= */
+let type="";
+document.querySelectorAll(".method").forEach(m=>{
+    m.onclick = function(){
+        type = m.dataset.type;
+        document.getElementById("methods").style.display = "flex";
+        document.getElementById("methods").style.display="none";
+        document.getElementById("form").style.display="block";
+    }
+});
+document.getElementById("backBtn").onclick = function(){
+    document.getElementById("methods").style.display="flex";
+    document.getElementById("form").style.display="none";
+};
+document.getElementById("withdrawBtn").onclick = function(){
+    const d = activeLang==="az"?langAZ:langEN;
+    const amt = parseFloat(document.getElementById("amount").value);
+    if(!amt || amt<=0){ showAlert("Məbləğ düzgün deyil!","error"); return; }
+    if(amt>bal){ showAlert(d.notEnoughBalance,"error"); return; }
+    bal -= amt;
+    update();
+    showAlert(d.withdrawSent,"success");
+    document.getElementById("methods").style.display="flex";
+    document.getElementById("form").style.display="none";
+    document.getElementById("details").value="";
+    document.getElementById("amount").value="";
+};
+
+/* ======= INIT ======= */
+update();
+</script>
+</body>
+</html>
